@@ -11,6 +11,9 @@ import javax.persistence.Id;
 import javax.persistence.Table;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
+import javax.validation.constraints.Email;
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.Size;
 
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -21,15 +24,23 @@ public class Member {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank
+    @Size(max = 255)
     @Column(name = "family_name", nullable = false)
     private String familyName;
 
+    @NotBlank
+    @Size(max = 255)
     @Column(name = "personal_name", nullable = false)
     private String personalName;
 
+    @NotBlank
+    @Email
+    @Size(max = 255)
     @Column(name = "email", nullable = false)
     private String email;
 
+    @Size(max = 255)
 	@Column(name = "phone")
     private String phone;
 
@@ -50,6 +61,7 @@ public class Member {
 	@Column(name = "date_end")
     private Date dateEnd;
 
+    @Size(max = 255)
 	@Column(name = "observations")
     private String observations;
 

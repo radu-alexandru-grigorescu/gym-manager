@@ -9,6 +9,8 @@ import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.Table;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.PositiveOrZero;
+import javax.validation.constraints.Size;
 
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -35,9 +37,11 @@ public class History {
 	@Column(name = "date_end")
     private Date dateEnd;
 
+    @PositiveOrZero
 	@Column(name = "value")
     private Integer value;
 
+    @Size(max = 255)
 	@Column(name = "observations")
     private String observations;
 

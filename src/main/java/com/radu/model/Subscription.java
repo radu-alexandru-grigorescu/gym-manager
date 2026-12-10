@@ -8,6 +8,10 @@ import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.Table;
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.Positive;
+import javax.validation.constraints.PositiveOrZero;
+import javax.validation.constraints.Size;
 
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -18,13 +22,17 @@ public class Subscription {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank
+    @Size(max = 255)
     @Column(name = "subscription_name", nullable = false)
     private String subscriptionName;
 
+    @Positive
 	@Column(name = "length")
     private Integer length;
 
-    @Column(name = " number_of_appointments ")
+    @PositiveOrZero
+    @Column(name = "number_of_appointments")
     private Integer numberOfAppointments;
 
     @DateTimeFormat(pattern = "yyyy-MM-dd")
@@ -35,9 +43,11 @@ public class Subscription {
     @Column(name = "date_end")
     private Date endDate;
 
+    @PositiveOrZero
 	@Column(name = "value")
     private Integer value;
 
+    @Size(max = 255)
 	@Column(name = "observations")
     private String observations;
 

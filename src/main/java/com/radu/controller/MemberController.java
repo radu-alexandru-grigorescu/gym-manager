@@ -2,9 +2,9 @@ package com.radu.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import javax.validation.Valid;
+
 import org.springframework.http.HttpStatus;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,11 +28,13 @@ import com.radu.service.MemberService;
 @RequestMapping("/api/members")
 public class MemberController {
 
-    @Autowired
-    private MemberService memberService;
+    private final MemberService memberService;
+    private final HistoryService historyService;
 
-    @Autowired
-    private HistoryService historyService;
+    public MemberController(MemberService memberService, HistoryService historyService) {
+        this.memberService = memberService;
+        this.historyService = historyService;
+    }
 
     @GetMapping
     public PageResponse<Member> list(@RequestParam(defaultValue = "1") int page,
@@ -52,19 +54,18 @@ public class MemberController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Member create(@RequestBody Member member) throws BadResourceException, ResourceAlreadyExistsException {
-        member.setId(null);
-        return memberService.save(member);
+    public Member create(@Valid @RequestBody Member member) throws BadResourceException, ResourceAlreadyExistsException {
+        return memberService.create(member);
     }
 
+    /** Updates personal details only; the current subscription changes through POST /{id}/renew. */
     @PutMapping("/{id}")
-    public Member update(@PathVariable long id, @RequestBody Member member)
-            throws BadResourceException, ResourceNotFoundException {
-        member.setId(id);
-        memberService.update(member);
-        return member;
+    public Member update(@PathVariable long id, @Valid @RequestBody Member member)
+            throws ResourceNotFoundException, ResourceAlreadyExistsException {
+        return memberService.update(id, member);
     }
 
+    /** Deletes the member together with their history. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable long id) throws ResourceNotFoundException {
@@ -73,7 +74,8 @@ public class MemberController {
 
     @GetMapping("/{id}/history")
     public List<History> history(@PathVariable long id) throws ResourceNotFoundException {
-        return historyService.findByIdmember(id);
+        memberService.findById(id);
+        return historyService.findByMember(id);
     }
 
     /**
@@ -82,18 +84,8 @@ public class MemberController {
      */
     @PostMapping("/{id}/renew")
     @ResponseStatus(HttpStatus.CREATED)
-    @Transactional(rollbackFor = Exception.class)
     public History renew(@PathVariable long id, @RequestBody History history)
-            throws ResourceNotFoundException, BadResourceException, ResourceAlreadyExistsException {
-        Member member = memberService.findById(id);
-        history.setId(null);
-        history.setIdMember(id);
-        History saved = historyService.save(history);
-
-        member.setIdSubscription(history.getIdPackage());
-        member.setDateStart(history.getDateStart());
-        member.setDateEnd(history.getDateEnd());
-        memberService.update(member);
-        return saved;
+            throws ResourceNotFoundException, BadResourceException {
+        return memberService.renew(id, history);
     }
 }

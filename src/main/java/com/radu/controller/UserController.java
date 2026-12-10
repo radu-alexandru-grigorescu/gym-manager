@@ -1,45 +1,67 @@
 package com.radu.controller;
 
+import java.util.List;
+
+import javax.validation.Valid;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.radu.configuration.AuthenticationFacade;
+import com.radu.exception.BadResourceException;
+import com.radu.exception.ResourceAlreadyExistsException;
+import com.radu.exception.ResourceInUseException;
+import com.radu.exception.ResourceNotFoundException;
 import com.radu.model.User;
 import com.radu.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 
+/**
+ * Staff accounts. Admins only. Passwords are sent in plain text in requests, stored as BCrypt hashes,
+ * and never returned.
+ */
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/api/users")
+@PreAuthorize("hasRole('ADMIN')")
 public class UserController {
 
     private final UserService userService;
+    private final AuthenticationFacade authenticationFacade;
 
-    @Autowired
-    public UserController(UserService userService) {
+    public UserController(UserService userService, AuthenticationFacade authenticationFacade) {
         this.userService = userService;
+        this.authenticationFacade = authenticationFacade;
+    }
+
+    @GetMapping
+    public List<User> list() {
+        return userService.findAll();
     }
 
     @PostMapping
-    public ResponseEntity<User> createUser(@RequestBody User user) {
-        User createdUser = userService.createUser(user);
-        return new ResponseEntity<>(createdUser, HttpStatus.CREATED);
+    @ResponseStatus(HttpStatus.CREATED)
+    public User createUser(@Valid @RequestBody User user) throws BadResourceException, ResourceAlreadyExistsException {
+        return userService.createUser(user);
     }
 
+    /** A blank or missing password keeps the current one. */
     @PutMapping("/{id}")
-    public ResponseEntity<User> updateUser(@PathVariable int id, @RequestBody User user) {
-        User updatedUser = userService.updateUser(id, user);
-        if (updatedUser != null) {
-            return new ResponseEntity<>(updatedUser, HttpStatus.OK);
-        } else {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+    public User updateUser(@PathVariable int id, @Valid @RequestBody User user)
+            throws ResourceNotFoundException, BadResourceException, ResourceAlreadyExistsException {
+        return userService.updateUser(id, user);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable int id) {
-        if (userService.deleteUser(id)) {
-            return new ResponseEntity<>(HttpStatus.OK);
-        } else {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteUser(@PathVariable int id) throws ResourceNotFoundException, ResourceInUseException {
+        userService.deleteUser(id, authenticationFacade.getAuthenticatedUsername());
     }
 }

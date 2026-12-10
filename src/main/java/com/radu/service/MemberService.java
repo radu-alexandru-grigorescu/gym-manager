@@ -1,93 +1,111 @@
 package com.radu.service;
- 
-import com.radu.repository.MemberRepository;
+
+import java.util.List;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.radu.exception.BadResourceException;
 import com.radu.exception.ResourceAlreadyExistsException;
 import com.radu.exception.ResourceNotFoundException;
+import com.radu.model.History;
 import com.radu.model.Member;
+import com.radu.repository.HistoryRepository;
+import com.radu.repository.MemberRepository;
+import com.radu.repository.SubscriptionRepository;
 
-import java.util.ArrayList;
-import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
- 
+/**
+ * A member's current subscription (idSubscription, dateStart, dateEnd) is changed only by {@link #renew}.
+ * Whether it is active or expired follows from dateEnd; nothing clears it when it runs out.
+ */
 @Service
 public class MemberService {
 
-   
-    @Autowired
-    private MemberRepository memberRepository;
-    
-    private boolean existsById(Long id) {
-        return memberRepository.existsById(id);
-    }
-    
-    public Member findById(Long id) throws ResourceNotFoundException {
-        Member member = memberRepository.findById(id).orElse(null);
-        if (member==null) {
-            throw new ResourceNotFoundException("Cannot find Contact with id: " + id);
-        }
-        else return member;
-    }
-    
-    public List<Member> findAll(int pageNumber, int rowPerPage) {
-        List<Member> members = new ArrayList<>();
-        Pageable sortedByIdAsc = PageRequest.of(pageNumber - 1, rowPerPage, 
-                Sort.by("id").ascending());
-                memberRepository.findAll(sortedByIdAsc).forEach(members::add);
-        return members;
-    }
-    
-    public List<Member> findAll() {
-        List<Member> member = new ArrayList<>();
-        memberRepository.findAll().forEach(member::add);
-        return member;
+    private final MemberRepository memberRepository;
+    private final HistoryRepository historyRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final HistoryService historyService;
+
+    public MemberService(MemberRepository memberRepository, HistoryRepository historyRepository,
+                         SubscriptionRepository subscriptionRepository, HistoryService historyService) {
+        this.memberRepository = memberRepository;
+        this.historyRepository = historyRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.historyService = historyService;
     }
 
-    public Member save(Member member) throws BadResourceException, ResourceAlreadyExistsException {
-        if (StringUtils.hasLength(member.getFamilyName())) {
-            if (member.getId() != null && existsById(member.getId())) { 
-                throw new ResourceAlreadyExistsException("member with id: " +  member.getId() +
-                        " already exists");
-            }
-            return memberRepository.save(member);
-        }
-        else {
-            BadResourceException exc = new BadResourceException("Failed to save member");
-            exc.addErrorMessage("Member is null or empty");
-            throw exc;
-        }
+    public Member findById(Long id) throws ResourceNotFoundException {
+        return memberRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Cannot find member with id: " + id));
     }
-    
-    public void update(Member member) 
-            throws BadResourceException, ResourceNotFoundException {
-        if (StringUtils.hasLength(member.getFamilyName())) {
-            if (!existsById(member.getId())) {
-                throw new ResourceNotFoundException("Cannot find member with id: "+ member.getId());
-            }
-            memberRepository.save(member);
-        }
-        else {
-            BadResourceException exc = new BadResourceException("Failed to save member");
-            exc.addErrorMessage("member is null or empty");
-            throw exc;
-        }
+
+    public List<Member> findAll(int pageNumber, int rowPerPage) {
+        return memberRepository.findAll(PageRequest.of(pageNumber - 1, rowPerPage, Sort.by("id").ascending()))
+                .getContent();
     }
-    
-    public void deleteById(Long id) throws ResourceNotFoundException  {
-        if (!existsById(id)) { 
+
+    public List<Member> findAll() {
+        return memberRepository.findAll();
+    }
+
+    public long count() {
+        return memberRepository.count();
+    }
+
+    @Transactional
+    public Member create(Member member) throws BadResourceException, ResourceAlreadyExistsException {
+        member.setId(null);
+        if (memberRepository.existsByEmailIgnoreCase(member.getEmail())) {
+            throw new ResourceAlreadyExistsException("A member with email " + member.getEmail() + " already exists");
+        }
+        if (member.getIdSubscription() != null && !subscriptionRepository.existsById(member.getIdSubscription())) {
+            throw new BadResourceException("idSubscription: no subscription with id " + member.getIdSubscription());
+        }
+        return memberRepository.save(member);
+    }
+
+    /** Updates the member's personal details. The current subscription is kept as it is; see {@link #renew}. */
+    @Transactional
+    public Member update(Long id, Member changes) throws ResourceNotFoundException, ResourceAlreadyExistsException {
+        Member member = findById(id);
+        if (memberRepository.existsByEmailIgnoreCaseAndIdNot(changes.getEmail(), id)) {
+            throw new ResourceAlreadyExistsException("A member with email " + changes.getEmail() + " already exists");
+        }
+        member.setFamilyName(changes.getFamilyName());
+        member.setPersonalName(changes.getPersonalName());
+        member.setEmail(changes.getEmail());
+        member.setPhone(changes.getPhone());
+        member.setDateRegister(changes.getDateRegister());
+        member.setObservations(changes.getObservations());
+        return memberRepository.save(member);
+    }
+
+    /** Deletes the member and their history. */
+    @Transactional
+    public void deleteById(Long id) throws ResourceNotFoundException {
+        if (!memberRepository.existsById(id)) {
             throw new ResourceNotFoundException("Cannot find member with id: " + id);
         }
-        else {
-            memberRepository.deleteById(id);
-        }
+        historyRepository.deleteByIdMember(id);
+        memberRepository.deleteById(id);
     }
-    
-    public Long count() {
-        return memberRepository.count();
+
+    /**
+     * Renews a member's subscription: records a history entry and makes it the member's
+     * current subscription (idSubscription, dateStart, dateEnd), in one transaction.
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public History renew(Long id, History entry) throws ResourceNotFoundException, BadResourceException {
+        Member member = findById(id);
+        entry.setIdMember(id);
+        History saved = historyService.create(entry);
+
+        member.setIdSubscription(saved.getIdPackage());
+        member.setDateStart(saved.getDateStart());
+        member.setDateEnd(saved.getDateEnd());
+        memberRepository.save(member);
+        return saved;
     }
 }

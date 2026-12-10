@@ -1,103 +1,110 @@
 package com.radu.service;
 
-import com.radu.repository.HistoryRepository;
-import com.radu.exception.BadResourceException;
-import com.radu.exception.ResourceAlreadyExistsException;
-import com.radu.exception.ResourceNotFoundException;
-import com.radu.model.History;
-
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import javax.validation.ConstraintViolation;
+import javax.validation.Validator;
+
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.radu.exception.BadResourceException;
+import com.radu.exception.ResourceNotFoundException;
+import com.radu.model.History;
+import com.radu.repository.HistoryRepository;
+import com.radu.repository.MemberRepository;
+import com.radu.repository.SubscriptionRepository;
 
 @Service
 public class HistoryService {
 
-   
-    @Autowired
-    private HistoryRepository historyRepository;
-    
-    private boolean existsById(Long id) {
-        return historyRepository.existsById(id);
+    private final HistoryRepository historyRepository;
+    private final MemberRepository memberRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final Validator validator;
+
+    public HistoryService(HistoryRepository historyRepository, MemberRepository memberRepository,
+                          SubscriptionRepository subscriptionRepository, Validator validator) {
+        this.historyRepository = historyRepository;
+        this.memberRepository = memberRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.validator = validator;
     }
-    
+
     public History findById(Long id) throws ResourceNotFoundException {
-        History history = historyRepository.findById(id).orElse(null);
-        if (history==null) {
-            throw new ResourceNotFoundException("Cannot find Contact with id: " + id);
-        }
-        else return history;
+        return historyRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Cannot find history entry with id: " + id));
     }
 
-	public List<History> findAll(int pageNumber, int rowPerPage) {
-        List<History> history = new ArrayList<>();
-        Pageable sortedByIdAsc = PageRequest.of(pageNumber - 1, rowPerPage, 
-                Sort.by("id").ascending());
-                historyRepository.findAll(sortedByIdAsc).forEach(history::add);
-        return history;
-    }
-    
-    public History save(History history) throws BadResourceException, ResourceAlreadyExistsException {
-        if (history.getIdMember() != null) {
-            if (history.getId() != null && existsById(history.getId())) { 
-                throw new ResourceAlreadyExistsException("history with id: " + history.getId() +
-                        " already exists");
-            }
-            return historyRepository.save(history);
-        }
-        else {
-            BadResourceException exc = new BadResourceException("Failed to save history - Lipsa nume member");
-            exc.addErrorMessage("history is null or empty");
-            throw exc;
-        }
-    }
-    
-    public void update(History history) 
-            throws BadResourceException, ResourceNotFoundException {
-        if (history.getIdMember() != null) {
-            if (!existsById(history.getId())) {
-                throw new ResourceNotFoundException("Cannot find Contact with id: " + history.getId());
-            }
-            historyRepository.save(history);
-        }
-        else {
-            BadResourceException exc = new BadResourceException("Failed to save history");
-            exc.addErrorMessage("history is null or empty");
-            throw exc;
-        }
-    }
-    
-    public void deleteById(Long id) throws ResourceNotFoundException  {
-        if (!existsById(id)) { 
-            throw new ResourceNotFoundException("Cannot find history with id: " + id);
-        }
-        else {
-            historyRepository.deleteById(id);
-        }
-    }
-    
-    public Long count() {
-        return  historyRepository.count();
+    public List<History> findAll(int pageNumber, int rowPerPage) {
+        return historyRepository.findAll(PageRequest.of(pageNumber - 1, rowPerPage, Sort.by("id").ascending()))
+                .getContent();
     }
 
-    public List<History> findByIdmember(Long idmember) throws ResourceNotFoundException {
-        List<History> history = historyRepository.findByIdmember(idmember);
-        if (history==null) {
-            throw new ResourceNotFoundException("Cannot find Contact with id: " + idmember);
-        }
-        else return history;
+    public long count() {
+        return historyRepository.count();
     }
-    
-	public History findLastByIdmember(Long idmember) throws ResourceNotFoundException {
-        History history = historyRepository.findFirstByidmemberOrderByDatainceputDesc(idmember);
-        if (history==null) {
-            throw new ResourceNotFoundException("Cannot find Contact with id: " + idmember);
+
+    /** The member's history, newest first. */
+    public List<History> findByMember(Long idMember) {
+        return historyRepository.findByIdMemberOrderByDateStartDesc(idMember);
+    }
+
+    /** Saves a new entry. Callers set idMember. */
+    @Transactional
+    public History create(History history) throws BadResourceException {
+        history.setId(null);
+        validate(history);
+        return historyRepository.save(history);
+    }
+
+    @Transactional
+    public History update(History history) throws BadResourceException, ResourceNotFoundException {
+        if (history.getId() == null || !historyRepository.existsById(history.getId())) {
+            throw new ResourceNotFoundException("Cannot find history entry with id: " + history.getId());
         }
-        else return history;
+        validate(history);
+        return historyRepository.save(history);
+    }
+
+    @Transactional
+    public void deleteById(Long id) throws ResourceNotFoundException {
+        if (!historyRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Cannot find history entry with id: " + id);
+        }
+        historyRepository.deleteById(id);
+    }
+
+    /** Bean Validation constraints, plus: both dates present and in order, member and subscription exist. */
+    private void validate(History history) throws BadResourceException {
+        Set<ConstraintViolation<History>> violations = validator.validate(history);
+        List<String> errors = violations.stream()
+                .map(v -> v.getPropertyPath() + ": " + v.getMessage())
+                .sorted()
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        if (history.getDateStart() == null) errors.add("dateStart: must not be null");
+        if (history.getDateEnd() == null) errors.add("dateEnd: must not be null");
+        if (history.getDateStart() != null && history.getDateEnd() != null
+                && history.getDateEnd().before(history.getDateStart())) {
+            errors.add("dateEnd: must not be before dateStart");
+        }
+        if (history.getIdMember() != null && !memberRepository.existsById(history.getIdMember())) {
+            errors.add("idMember: no member with id " + history.getIdMember());
+        }
+        if (history.getIdPackage() != null && !subscriptionRepository.existsById(history.getIdPackage())) {
+            errors.add("idPackage: no subscription with id " + history.getIdPackage());
+        }
+
+        if (!errors.isEmpty()) {
+            BadResourceException exc = new BadResourceException("Invalid history entry: " + String.join("; ", errors));
+            errors.forEach(exc::addErrorMessage);
+            throw exc;
+        }
     }
 }
