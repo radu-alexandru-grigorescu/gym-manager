@@ -7,9 +7,10 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
-import org.springframework.lang.Nullable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -62,7 +63,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     /** Failed @Valid: lists the fields, e.g. "email: must be a well-formed email address". */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
-            HttpHeaders headers, HttpStatus status, WebRequest request) {
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
                 .sorted()
@@ -73,12 +74,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     /** Body for Spring MVC's own exceptions. */
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception ex, @Nullable Object body,
-            HttpHeaders headers, HttpStatus status, WebRequest request) {
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         if (status.is5xxServerError()) {
             log.error("API error", ex);
         }
+        HttpStatus known = HttpStatus.resolve(status.value());
+        String message = known != null ? known.getReasonPhrase() : "Error " + status.value();
         return ResponseEntity.status(status).headers(headers)
-                .body(Collections.singletonMap("message", status.getReasonPhrase()));
+                .body(Collections.singletonMap("message", message));
     }
 
     private static ResponseEntity<Object> error(HttpStatus status, String message) {
