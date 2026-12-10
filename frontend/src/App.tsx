@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CreditCard, Dumbbell, History as HistoryIcon, LayoutDashboard, LogOut, Users } from 'lucide-react';
+import { CreditCard, Dumbbell, History as HistoryIcon, LayoutDashboard, LogOut, Sparkles, Users } from 'lucide-react';
 import { auth } from './api/endpoints';
 import { setUnauthorizedHandler } from './api/client';
 import type { CurrentUser } from './api/types';
@@ -10,12 +10,14 @@ import { Dashboard } from './screens/Dashboard';
 import { Members } from './screens/Members';
 import { Subscriptions } from './screens/Subscriptions';
 import { HistoryScreen } from './screens/HistoryScreen';
+import { Assistant } from './screens/Assistant';
 
 const screens = {
   dashboard: { label: 'nav.dashboard', icon: LayoutDashboard, component: Dashboard },
   members: { label: 'nav.members', icon: Users, component: Members },
   subscriptions: { label: 'nav.subscriptions', icon: CreditCard, component: Subscriptions },
   history: { label: 'nav.history', icon: HistoryIcon, component: HistoryScreen },
+  assistant: { label: 'nav.assistant', icon: Sparkles, component: Assistant },
 } satisfies Record<string, { label: MessageKey; icon: unknown; component: () => JSX.Element }>;
 
 type ScreenId = keyof typeof screens;

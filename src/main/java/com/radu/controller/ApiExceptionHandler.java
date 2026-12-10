@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.radu.assistant.model.AssistantUnavailableException;
 import com.radu.exception.BadResourceException;
 import com.radu.exception.ResourceAlreadyExistsException;
 import com.radu.exception.ResourceInUseException;
@@ -46,6 +47,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler({ ResourceAlreadyExistsException.class, ResourceInUseException.class })
     public ResponseEntity<Object> conflict(Exception ex) {
         return error(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    /** The AI model isn't running or failed; the rest of the app keeps working. */
+    @ExceptionHandler(AssistantUnavailableException.class)
+    public ResponseEntity<Object> assistantUnavailable(AssistantUnavailableException ex) {
+        log.warn("Assistant unavailable: {}", ex.getMessage());
+        return error(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 
     /** Thrown by @PreAuthorize; without this it would end up in the generic 500 handler. */

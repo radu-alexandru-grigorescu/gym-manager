@@ -49,3 +49,37 @@ export interface CurrentUser {
   email?: string;
   role?: string;
 }
+
+/** A tool the assistant called while answering. */
+export interface AssistantToolStep {
+  name: string;
+  arguments: Record<string, unknown>;
+  error: boolean;
+  durationMs: number;
+}
+
+/** POST /api/assistant/chat */
+export interface AssistantAnswer {
+  answer: string;
+  toolSteps: AssistantToolStep[];
+  /** e.g. "ollama/ornith:9b" */
+  model: string;
+  durationMs: number;
+  inputTokens: number;
+  outputTokens: number;
+  /** false when the assistant hit its step limit */
+  completed: boolean;
+}
+
+export interface AssistantStatus {
+  model: string;
+  /** whether the model is running and downloaded */
+  available: boolean;
+}
+
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+  /** details of how an assistant turn was answered */
+  meta?: AssistantAnswer;
+}

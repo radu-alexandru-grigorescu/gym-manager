@@ -1,5 +1,7 @@
 import { api } from './client';
-import type { CurrentUser, History, Member, Page, Subscription } from './types';
+import type {
+  AssistantAnswer, AssistantStatus, ChatTurn, CurrentUser, History, Member, Page, Subscription,
+} from './types';
 
 export const auth = {
   me: () => api.get<CurrentUser>('/api/auth/me'),
@@ -32,4 +34,13 @@ export const history = {
   page: (page: number, size: number) => api.get<Page<History>>('/api/history', { page, size }),
   update: (id: number, h: History) => api.put<History>(`/api/history/${id}`, h),
   remove: (id: number) => api.delete<void>(`/api/history/${id}`),
+};
+
+export const assistant = {
+  /** Sends the whole conversation; the server keeps nothing between calls. */
+  chat: (turns: ChatTurn[]) =>
+    api.post<AssistantAnswer>('/api/assistant/chat', {
+      messages: turns.map(({ role, content }) => ({ role, content })),
+    }),
+  status: () => api.get<AssistantStatus>('/api/assistant/status'),
 };

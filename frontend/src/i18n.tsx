@@ -10,6 +10,7 @@ const en = {
   'nav.members': 'Members',
   'nav.subscriptions': 'Subscriptions',
   'nav.history': 'History',
+  'nav.assistant': 'Assistant',
   'nav.logout': 'Log out',
   'lang.label': 'Language',
 
@@ -93,6 +94,25 @@ const en = {
   'history.member': 'Member',
   'history.subscription': 'Subscription',
   'history.unknown': 'Unknown (#{id})',
+
+  'assistant.title': 'AI assistant',
+  'assistant.subtitle': 'Ask about members, subscriptions and revenue. It can look things up but cannot change anything.',
+  'assistant.placeholder': 'Ask a question… (Enter to send, Shift+Enter for a new line)',
+  'assistant.send': 'Send',
+  'assistant.new': 'New conversation',
+  'assistant.thinking': 'Thinking… a local model can take a little while.',
+  'assistant.notReady': 'The AI model {model} is not running or not downloaded yet.',
+  'assistant.lookedUp': 'Looked up',
+  'assistant.noLookup': 'Answered without looking anything up: check before relying on it.',
+  'assistant.toolFailed': 'failed',
+  'assistant.stats': '{model} · {seconds} s',
+  'assistant.tooLong': 'This conversation is long. Start a new one to keep answers accurate.',
+  'assistant.you': 'You',
+  'assistant.bot': 'Assistant',
+  'assistant.example1': 'Who expires this week?',
+  'assistant.example2': 'How much did we make last month?',
+  'assistant.example3': 'Which subscriptions do we sell, and how many people have each?',
+  'assistant.example4': 'Whose subscription ended in the last 30 days?',
 };
 
 export type MessageKey = keyof typeof en;
@@ -103,6 +123,7 @@ const ro: Record<MessageKey, string> = {
   'nav.members': 'Membri',
   'nav.subscriptions': 'Abonamente',
   'nav.history': 'Istoric',
+  'nav.assistant': 'Asistent',
   'nav.logout': 'Deconectare',
   'lang.label': 'Limbă',
 
@@ -186,6 +207,25 @@ const ro: Record<MessageKey, string> = {
   'history.member': 'Membru',
   'history.subscription': 'Abonament',
   'history.unknown': 'Necunoscut (#{id})',
+
+  'assistant.title': 'Asistent AI',
+  'assistant.subtitle': 'Întreabă despre membri, abonamente și încasări. Poate căuta informații, dar nu poate modifica nimic.',
+  'assistant.placeholder': 'Pune o întrebare… (Enter trimite, Shift+Enter rând nou)',
+  'assistant.send': 'Trimite',
+  'assistant.new': 'Conversație nouă',
+  'assistant.thinking': 'Se gândește… un model local poate dura puțin.',
+  'assistant.notReady': 'Modelul AI {model} nu rulează sau nu este descărcat încă.',
+  'assistant.lookedUp': 'A căutat',
+  'assistant.noLookup': 'A răspuns fără să caute nimic: verifică înainte să te bazezi pe răspuns.',
+  'assistant.toolFailed': 'eșuat',
+  'assistant.stats': '{model} · {seconds} s',
+  'assistant.tooLong': 'Conversația este lungă. Începe una nouă pentru răspunsuri corecte.',
+  'assistant.you': 'Tu',
+  'assistant.bot': 'Asistent',
+  'assistant.example1': 'Cui îi expiră abonamentul săptămâna aceasta?',
+  'assistant.example2': 'Cât am încasat luna trecută?',
+  'assistant.example3': 'Ce abonamente vindem și câți membri are fiecare?',
+  'assistant.example4': 'Cui i-a expirat abonamentul în ultimele 30 de zile?',
 };
 
 export type Lang = 'en' | 'ro';
