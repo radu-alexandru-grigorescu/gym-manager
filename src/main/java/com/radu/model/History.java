@@ -27,12 +27,6 @@ public class History {
     @Column(name = "id_package")
     private Long idPackage;
 
-    @Column(name = "member_familyname", nullable = false)
-    private String memberFamilyName;
-
-    @Column(name = "member_personalname")
-    private String memberPersonalName;
-
     @DateTimeFormat(pattern = "yyyy-MM-dd")
 	@Column(name = "date_start")
     private Date dateStart;
@@ -71,22 +65,6 @@ public class History {
 
     public void setIdPackage(Long idPackage) {
         this.idPackage = idPackage;
-    }
-
-    public String getMemberFamilyName() {
-        return memberFamilyName;
-    }
-
-    public void setMemberFamilyName(String memberFamilyName) {
-        this.memberFamilyName = memberFamilyName;
-    }
-
-    public String getMemberPersonalName() {
-        return memberPersonalName;
-    }
-
-    public void setMemberPersonalName(String memberFirstName) {
-        this.memberPersonalName = memberFirstName;
     }
 
     public Date getDateStart() {
