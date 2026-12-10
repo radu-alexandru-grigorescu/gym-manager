@@ -1,6 +1,11 @@
 package com.radu.model;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Entity
 @Table(name = "users")
@@ -10,21 +15,35 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
 
+    @NotBlank
+    @Size(max = 255)
     @Column(name = "username", nullable = false)
     private String username;
 
+    @NotBlank
+    @Size(max = 255)
     @Column(name = "personal_name", nullable = false)
     private String personalName;
         
+    @NotBlank
+    @Size(max = 255)
     @Column(name = "family_name", nullable = false)
     private String familyName;
 
+    /** BCrypt hash. Accepted in requests (as the new plain-text password), never sent in responses. */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "Password", nullable = false)
     private String password;
 
+    /** Spring Security role without the "ROLE_" prefix, e.g. ADMIN. */
+    @NotBlank
+    @Size(max = 255)
     @Column(name = "Role", nullable = false)
     private String role;
 
+    @NotBlank
+    @Email
+    @Size(max = 255)
     @Column(name = "email", nullable = false)
     private String email;
 

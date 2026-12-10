@@ -1,6 +1,5 @@
 package com.radu.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,13 +16,16 @@ import com.radu.exception.ResourceNotFoundException;
 import com.radu.model.History;
 import com.radu.service.HistoryService;
 
-/** History entries are created through POST /api/members/{id}/renew. */
+/** History entries are created through POST /api/members/{id}/renew. HistoryService validates them. */
 @RestController
 @RequestMapping("/api/history")
 public class HistoryController {
 
-    @Autowired
-    private HistoryService historyService;
+    private final HistoryService historyService;
+
+    public HistoryController(HistoryService historyService) {
+        this.historyService = historyService;
+    }
 
     @GetMapping
     public PageResponse<History> list(@RequestParam(defaultValue = "1") int page,
@@ -40,8 +42,7 @@ public class HistoryController {
     public History update(@PathVariable long id, @RequestBody History history)
             throws BadResourceException, ResourceNotFoundException {
         history.setId(id);
-        historyService.update(history);
-        return history;
+        return historyService.update(history);
     }
 
     @DeleteMapping("/{id}")

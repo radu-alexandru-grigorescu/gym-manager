@@ -2,7 +2,8 @@ package com.radu.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,8 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.radu.exception.BadResourceException;
-import com.radu.exception.ResourceAlreadyExistsException;
+import com.radu.exception.ResourceInUseException;
 import com.radu.exception.ResourceNotFoundException;
 import com.radu.model.Subscription;
 import com.radu.service.SubscriptionService;
@@ -25,8 +25,11 @@ import com.radu.service.SubscriptionService;
 @RequestMapping("/api/subscriptions")
 public class SubscriptionController {
 
-    @Autowired
-    private SubscriptionService subscriptionService;
+    private final SubscriptionService subscriptionService;
+
+    public SubscriptionController(SubscriptionService subscriptionService) {
+        this.subscriptionService = subscriptionService;
+    }
 
     @GetMapping
     public PageResponse<Subscription> list(@RequestParam(defaultValue = "1") int page,
@@ -46,23 +49,20 @@ public class SubscriptionController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Subscription create(@RequestBody Subscription subscription)
-            throws BadResourceException, ResourceAlreadyExistsException {
-        subscription.setId(null);
-        return subscriptionService.save(subscription);
+    public Subscription create(@Valid @RequestBody Subscription subscription) {
+        return subscriptionService.create(subscription);
     }
 
     @PutMapping("/{id}")
-    public Subscription update(@PathVariable long id, @RequestBody Subscription subscription)
-            throws BadResourceException, ResourceNotFoundException {
-        subscription.setId(id);
-        subscriptionService.update(subscription);
-        return subscription;
+    public Subscription update(@PathVariable long id, @Valid @RequestBody Subscription subscription)
+            throws ResourceNotFoundException {
+        return subscriptionService.update(id, subscription);
     }
 
+    /** 409 if members or history still refer to the subscription. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable long id) throws ResourceNotFoundException {
+    public void delete(@PathVariable long id) throws ResourceNotFoundException, ResourceInUseException {
         subscriptionService.deleteById(id);
     }
 }
