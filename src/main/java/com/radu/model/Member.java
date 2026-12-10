@@ -1,6 +1,6 @@
 package com.radu.model;
 
-import java.util.Date;
+import java.time.LocalDate;
 import java.util.Objects;
 
 import jakarta.persistence.Column;
@@ -9,13 +9,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.Temporal;
-import jakarta.persistence.TemporalType;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-import org.springframework.format.annotation.DateTimeFormat;
 
 @Entity
 @Table(name = "members")
@@ -44,22 +41,17 @@ public class Member {
 	@Column(name = "phone")
     private String phone;
 
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
 	@Column(name = "date_register")
-	private Date dateRegister;
+	private LocalDate dateRegister;
 
     @Column(name = "id_subscription")
     private Long idSubscription;
 
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
-    @Temporal(TemporalType.DATE)
 	@Column(name = "date_start")
-    private Date dateStart;
+    private LocalDate dateStart;
 
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
-    @Temporal(TemporalType.DATE)
 	@Column(name = "date_end")
-    private Date dateEnd;
+    private LocalDate dateEnd;
 
     @Size(max = 255)
 	@Column(name = "observations")
@@ -107,11 +99,11 @@ public class Member {
         this.phone = phone;
     }
 
-    public Date getDateRegister() {
+    public LocalDate getDateRegister() {
         return dateRegister;
     }
 
-    public void setDateRegister(Date dateRegister) {
+    public void setDateRegister(LocalDate dateRegister) {
         this.dateRegister = dateRegister;
     }
 
@@ -123,19 +115,19 @@ public class Member {
         this.idSubscription = idSubscription;
     }
 
-    public Date getDateStart() {
+    public LocalDate getDateStart() {
         return dateStart;
     }
 
-    public void setDateStart(Date dateStart) {
+    public void setDateStart(LocalDate dateStart) {
         this.dateStart = dateStart;
     }
 
-    public Date getDateEnd() {
+    public LocalDate getDateEnd() {
         return dateEnd;
     }
 
-    public void setDateEnd(Date dateEnd) {
+    public void setDateEnd(LocalDate dateEnd) {
         this.dateEnd = dateEnd;
     }
 

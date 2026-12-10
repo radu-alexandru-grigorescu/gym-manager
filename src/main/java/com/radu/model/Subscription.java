@@ -1,6 +1,6 @@
 package com.radu.model;
 
-import java.util.Date;
+import java.time.LocalDate;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,7 +13,6 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
-import org.springframework.format.annotation.DateTimeFormat;
 
 @Entity
 @Table(name = "subscriptions")
@@ -35,13 +34,11 @@ public class Subscription {
     @Column(name = "number_of_appointments")
     private Integer numberOfAppointments;
 
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
     @Column(name = "date_start")
-    private Date startDate;
+    private LocalDate startDate;
 
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
     @Column(name = "date_end")
-    private Date endDate;
+    private LocalDate endDate;
 
     @PositiveOrZero
 	@Column(name = "value")
@@ -85,19 +82,19 @@ public class Subscription {
         this.numberOfAppointments = numberOfAppointments;
     }
 
-    public Date getStartDate() {
+    public LocalDate getStartDate() {
         return startDate;
     }
 
-    public void setStartDate(Date startDate) {
+    public void setStartDate(LocalDate startDate) {
         this.startDate = startDate;
     }
 
-    public Date getEndDate() {
+    public LocalDate getEndDate() {
         return endDate;
     }
 
-    public void setEndDate(Date endDate) {
+    public void setEndDate(LocalDate endDate) {
         this.endDate = endDate;
     }
 

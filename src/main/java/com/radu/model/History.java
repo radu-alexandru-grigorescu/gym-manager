@@ -1,6 +1,6 @@
 package com.radu.model;
 
-import java.util.Date;
+import java.time.LocalDate;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -12,7 +12,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
-import org.springframework.format.annotation.DateTimeFormat;
 
 @Entity
 @Table(name = "history")
@@ -29,13 +28,11 @@ public class History {
     @Column(name = "id_package")
     private Long idPackage;
 
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
 	@Column(name = "date_start")
-    private Date dateStart;
+    private LocalDate dateStart;
 
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
 	@Column(name = "date_end")
-    private Date dateEnd;
+    private LocalDate dateEnd;
 
     @PositiveOrZero
 	@Column(name = "value")
@@ -71,19 +68,19 @@ public class History {
         this.idPackage = idPackage;
     }
 
-    public Date getDateStart() {
+    public LocalDate getDateStart() {
         return dateStart;
     }
 
-    public void setDateStart(Date dateStart) {
+    public void setDateStart(LocalDate dateStart) {
         this.dateStart = dateStart;
     }
 
-    public Date getDateEnd() {
+    public LocalDate getDateEnd() {
         return dateEnd;
     }
 
-    public void setDateEnd(Date dateEnd) {
+    public void setDateEnd(LocalDate dateEnd) {
         this.dateEnd = dateEnd;
     }
 

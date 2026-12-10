@@ -91,7 +91,7 @@ public class HistoryService {
         if (history.getDateStart() == null) errors.add("dateStart: must not be null");
         if (history.getDateEnd() == null) errors.add("dateEnd: must not be null");
         if (history.getDateStart() != null && history.getDateEnd() != null
-                && history.getDateEnd().before(history.getDateStart())) {
+                && history.getDateEnd().isBefore(history.getDateStart())) {
             errors.add("dateEnd: must not be before dateStart");
         }
         if (history.getIdMember() != null && !memberRepository.existsById(history.getIdMember())) {
