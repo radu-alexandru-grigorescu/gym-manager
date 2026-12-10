@@ -43,7 +43,7 @@ public class HistoryService {
     }
     
     public History save(History history) throws BadResourceException, ResourceAlreadyExistsException {
-        if (StringUtils.hasLength(history.getMemberFamilyName())) {
+        if (history.getIdMember() != null) {
             if (history.getId() != null && existsById(history.getId())) { 
                 throw new ResourceAlreadyExistsException("history with id: " + history.getId() +
                         " already exists");
@@ -59,7 +59,7 @@ public class HistoryService {
     
     public void update(History history) 
             throws BadResourceException, ResourceNotFoundException {
-        if (StringUtils.hasLength(history.getMemberFamilyName())) {
+        if (history.getIdMember() != null) {
             if (!existsById(history.getId())) {
                 throw new ResourceNotFoundException("Cannot find Contact with id: " + history.getId());
             }
